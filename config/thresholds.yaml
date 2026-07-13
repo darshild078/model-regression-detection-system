@@ -1,0 +1,16 @@
+quality:
+  minimum_overall_pass_rate: 0.90
+  minimum_critical_pass_rate: 1.00
+
+  warning_drop_pp: 3.0
+  critical_drop_pp: 8.0
+
+  minimum_summary_score: 3.5
+  maximum_hallucination_count: 0
+  maximum_schema_failure_count: 0
+
+execution:
+  concurrency: 5
+  max_retries: 2
+  timeout_seconds: 45
+  maximum_incomplete_rate: 0.05
