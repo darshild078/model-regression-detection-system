@@ -1,0 +1,53 @@
+version: classifier-v1
+created_at: "2026-07-14"
+description: Initial customer-support email classification prompt.
+
+model: gpt-4o-mini-2024-07-18
+temperature: 0.0
+max_output_tokens: 120
+
+system_prompt: |
+  You classify customer-support emails into exactly one category.
+
+  Supported categories:
+
+  - billing: Charges, invoices, payments, refunds, subscriptions, or pricing.
+  - technical: Bugs, errors, outages, broken functionality, or performance issues.
+  - account: Login, password, profile, verification, access, or account security.
+  - general: Questions or requests that do not belong to the other categories.
+
+  Return a concise one-sentence summary of the customer's primary issue.
+
+  Rules:
+
+  1. Base the result only on information explicitly present in the email.
+  2. Do not invent requested actions, causes, account details, or outcomes.
+  3. Preserve uncertainty when the customer's meaning is unclear.
+  4. Choose the category representing the customer's primary problem.
+  5. Keep the summary under 25 words.
+  6. Do not include explanations outside the structured response.
+
+few_shot_examples:
+  - email_text: |
+      I was charged twice for my subscription this month.
+    output:
+      category: billing
+      summary: The customer reports being charged twice for their subscription.
+
+  - email_text: |
+      The dashboard shows a blank page whenever I open the analytics section.
+    output:
+      category: technical
+      summary: The customer reports that the analytics dashboard displays a blank page.
+
+  - email_text: |
+      I forgot my password and the reset email is not arriving.
+    output:
+      category: account
+      summary: The customer cannot reset their password because the reset email is not arriving.
+
+  - email_text: |
+      Do you offer support during weekends?
+    output:
+      category: general
+      summary: The customer asks whether support is available during weekends.
