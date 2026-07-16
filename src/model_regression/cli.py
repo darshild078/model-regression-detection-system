@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import json
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -12,7 +13,12 @@ from model_regression.config import (
     RuntimeSettings,
     load_threshold_config,
 )
-from model_regression.prompt_loader import load_prompt_config
+from model_regression.prompt_loader import load_prompt, load_prompt_config
+from model_regression.prompt_registry import (
+    PromptRegistryError,
+    get_prompt_by_version,
+    load_prompt_registry,
+)
 from model_regression.providers import (
     ClassificationError,
     ClassificationProvider,
@@ -67,7 +73,7 @@ def build_provider(
     thresholds = load_threshold_config()
 
     return OpenAIClassificationProvider(
-        api_key=runtime_settings.openai_api_key,
+        api_key=runtime_settings.openai_api_key.get_secret_value(),
         timeout_seconds=thresholds.execution.timeout_seconds,
     )
 
@@ -76,7 +82,7 @@ def classify_email(arguments: argparse.Namespace) -> None:
     """Classify an email using the selected provider."""
 
     runtime_settings = RuntimeSettings()
-    prompt = load_prompt_config(Path(arguments.prompt))
+    prompt = load_prompt(Path(arguments.prompt))
     provider = build_provider(
         provider_name=arguments.provider,
         runtime_settings=runtime_settings,
@@ -135,7 +141,91 @@ def build_parser() -> argparse.ArgumentParser:
     )
     classify_parser.set_defaults(handler=classify_email)
 
+    prompts_parser = subparsers.add_parser(
+        "prompts",
+        help="Inspect versioned prompt configurations.",
+    )
+
+    prompts_subparsers = prompts_parser.add_subparsers(
+        dest="prompts_command",
+        required=True,
+    )
+
+    list_prompts_parser = prompts_subparsers.add_parser(
+        "list",
+        help="List all valid prompt configurations.",
+    )
+    list_prompts_parser.set_defaults(handler=list_prompts)
+
+    inspect_prompt_parser = prompts_subparsers.add_parser(
+        "inspect",
+        help="Inspect one prompt and its reproducibility metadata.",
+    )
+
+    inspect_source_group = inspect_prompt_parser.add_mutually_exclusive_group(
+        required=True,
+    )
+    inspect_source_group.add_argument(
+        "--version",
+        help="Declared prompt version.",
+    )
+    inspect_source_group.add_argument(
+        "--path",
+        help="Path to a prompt YAML file.",
+    )
+
+    inspect_prompt_parser.set_defaults(handler=inspect_prompt)
+
     return parser
+
+
+def list_prompts(_: argparse.Namespace) -> None:
+    """List all valid prompt configurations."""
+
+    prompts = load_prompt_registry()
+
+    if not prompts:
+        print("No prompt configurations found.")
+        return
+
+    print("Available prompts:")
+    print()
+
+    for prompt in prompts:
+        metadata = prompt.metadata
+        config = prompt.config
+
+        print(f"- {metadata.version}")
+        print(f"  File: {metadata.file_name}")
+        print(f"  Model: {config.model}")
+        print(f"  Created: {config.created_at}")
+        print(f"  Content hash: {metadata.content_hash[:12]}")
+        print(f"  Behavior hash: {metadata.behavior_hash[:12]}")
+        print()
+
+
+def inspect_prompt(arguments: argparse.Namespace) -> None:
+    """Display reproducibility metadata for one prompt."""
+
+    if arguments.version:
+        prompt = get_prompt_by_version(arguments.version)
+    else:
+        prompt = load_prompt(Path(arguments.path))
+
+    result = {
+        "version": prompt.metadata.version,
+        "file_name": prompt.metadata.file_name,
+        "file_path": prompt.metadata.file_path,
+        "model": prompt.metadata.model,
+        "created_at": prompt.metadata.created_at.isoformat(),
+        "content_hash": prompt.metadata.content_hash,
+        "behavior_hash": prompt.metadata.behavior_hash,
+        "temperature": prompt.config.temperature,
+        "max_output_tokens": prompt.config.max_output_tokens,
+        "few_shot_example_count": len(prompt.config.few_shot_examples),
+    }
+
+    print(json.dumps(result, indent=2))
 
 
 def main() -> None:
@@ -151,6 +241,8 @@ def main() -> None:
         FileNotFoundError,
         ValidationError,
         ValueError,
+        LookupError,
+        PromptRegistryError,
     ) as exc:
         parser.exit(
             status=1,

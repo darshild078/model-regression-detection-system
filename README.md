@@ -15,18 +15,44 @@ and blocks critical regressions before deployment.
 
 ## Current Status
 
-Project foundation and typed configuration are complete.
+Project foundation, configuration, and prompt reproducibility/integrity tracking are complete.
 
-## Planned Capabilities
+## Implemented Capabilities
 
-- Versioned prompts
-- Human-reviewed golden dataset
-- Deterministic and semantic evaluation
-- Baseline comparison
-- HTML regression reports
-- Slack alerts
-- GitHub Actions integration
-- Docker support
+- Canonical SHA-256 prompt fingerprinting
+- Separate complete-configuration and behavioral hashes
+- Prompt discovery and version registry
+- Duplicate prompt-version detection
+- Duplicate prompt-behavior detection
+- Secret-safe environment configuration
+- Prompt reproducibility metadata attached to classification executions
+
+## Prompt Reproducibility
+
+- `content_hash`: Fingerprints the complete validated prompt configuration.
+- `behavior_hash`: Fingerprints only fields affecting model behavior.
+
+## CLI Usage
+
+### Check Configuration
+```bash
+model-regression check-config
+```
+
+### List Prompts
+```bash
+model-regression prompts list
+```
+
+### Inspect Prompt
+```bash
+model-regression prompts inspect --version classifier-v1
+```
+
+### Classify Email
+```bash
+model-regression classify --provider mock --email "I cannot log in."
+```
 
 ## Local Setup
 

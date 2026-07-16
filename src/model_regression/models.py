@@ -1,6 +1,7 @@
+# ruff: noqa: UP042
 """Typed contracts used by the classification pipeline."""
 
-from datetime import date
+from datetime import date, datetime
 from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -71,6 +72,36 @@ class PromptConfig(StrictModel):
     few_shot_examples: list[FewShotExample] = Field(default_factory=list)
 
 
+class PromptMetadata(StrictModel):
+    """Immutable metadata derived from a prompt configuration."""
+
+    version: str
+    file_name: str
+    file_path: str
+
+    content_hash: str = Field(
+        min_length=64,
+        max_length=64,
+        pattern=r"^[a-f0-9]{64}$",
+    )
+    behavior_hash: str = Field(
+        min_length=64,
+        max_length=64,
+        pattern=r"^[a-f0-9]{64}$",
+    )
+
+    model: str
+    created_at: date
+    discovered_at: datetime
+
+
+class LoadedPrompt(StrictModel):
+    """Validated prompt together with reproducibility metadata."""
+
+    config: PromptConfig
+    metadata: PromptMetadata
+
+
 class ProviderResult(StrictModel):
     """Normalized result returned by any model provider."""
 
@@ -82,10 +113,13 @@ class ProviderResult(StrictModel):
 class ClassificationExecution(StrictModel):
     """Complete result produced by the classifier service."""
 
-    input: EmailClassificationRequest
+    request: EmailClassificationRequest
     output: EmailClassificationResult
 
     prompt_version: str
+    prompt_content_hash: str
+    prompt_behavior_hash: str
+
     model: str
     provider: str
     response_id: str | None = None

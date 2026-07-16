@@ -3,7 +3,7 @@
 from model_regression.models import (
     ClassificationExecution,
     EmailClassificationRequest,
-    PromptConfig,
+    LoadedPrompt,
 )
 from model_regression.providers import ClassificationProvider
 
@@ -20,7 +20,7 @@ class EmailClassifier:
     async def classify(
         self,
         email_text: str,
-        prompt: PromptConfig,
+        prompt: LoadedPrompt,
     ) -> ClassificationExecution:
         request = EmailClassificationRequest(
             email_text=email_text,
@@ -28,13 +28,15 @@ class EmailClassifier:
 
         provider_result = await self._provider.classify(
             request=request,
-            prompt=prompt,
+            prompt=prompt.config,
         )
 
         return ClassificationExecution(
-            input=request,
+            request=request,
             output=provider_result.output,
-            prompt_version=prompt.version,
+            prompt_version=prompt.metadata.version,
+            prompt_content_hash=prompt.metadata.content_hash,
+            prompt_behavior_hash=prompt.metadata.behavior_hash,
             model=provider_result.model,
             provider=self._provider.name,
             response_id=provider_result.response_id,
