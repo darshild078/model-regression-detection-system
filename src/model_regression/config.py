@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -12,8 +12,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 class RuntimeSettings(BaseSettings):
     """Environment-based runtime settings."""
 
-    openai_api_key: str | None = None
-    slack_webhook_url: str | None = None
+    openai_api_key: SecretStr | None = None
+    slack_webhook_url: SecretStr | None = None
     database_path: Path = PROJECT_ROOT / "data" / "evaluations.db"
     reports_dir: Path = PROJECT_ROOT / "reports"
     log_level: str = "INFO"

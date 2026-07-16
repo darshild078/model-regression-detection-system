@@ -12,7 +12,7 @@ from model_regression.models import (
     PromptConfig,
     ProviderResult,
 )
-from model_regression.prompt_loader import load_prompt_config
+from model_regression.prompt_loader import load_prompt
 from model_regression.providers import MockClassificationProvider
 
 
@@ -40,7 +40,7 @@ class StubProvider:
 
 
 def test_classifier_returns_execution_metadata() -> None:
-    prompt = load_prompt_config()
+    prompt = load_prompt()
     classifier = EmailClassifier(provider=StubProvider())
 
     result = asyncio.run(
@@ -50,9 +50,12 @@ def test_classifier_returns_execution_metadata() -> None:
         )
     )
 
+    assert result.request.email_text == "I cannot log in to my account."
     assert result.output.category == EmailCategory.ACCOUNT
     assert result.provider == "stub"
     assert result.prompt_version == "classifier-v1"
+    assert len(result.prompt_content_hash) == 64
+    assert len(result.prompt_behavior_hash) == 64
     assert result.model == "gpt-4o-mini-2024-07-18"
     assert result.response_id == "response-test-001"
 
@@ -82,7 +85,7 @@ def test_mock_provider_classification(
     email_text: str,
     expected_category: EmailCategory,
 ) -> None:
-    prompt = load_prompt_config()
+    loaded_prompt = load_prompt()
     provider = MockClassificationProvider()
 
     result = asyncio.run(
@@ -90,7 +93,7 @@ def test_mock_provider_classification(
             request=EmailClassificationRequest(
                 email_text=email_text,
             ),
-            prompt=prompt,
+            prompt=loaded_prompt.config,
         )
     )
 
